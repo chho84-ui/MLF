@@ -229,9 +229,15 @@ export const verdenskrig1Topic: Topic = {
       questions: [
         {
           id: 'vk4-1',
-          type: 'fill-in',
-          text: 'Hva het fredsavtalen som avsluttet 1. verdenskrig i 1919?\n\nSvar: ?-traktaten',
-          acceptedAnswers: ['Versailles', 'versailles', 'Versaillestraktaten', 'versaillestraktaten'],
+          type: 'multiple-choice',
+          text: 'Hva het fredsavtalen som avsluttet 1. verdenskrig i 1919?',
+          choices: [
+            { id: 'a', text: 'Westfalertraktaten' },
+            { id: 'b', text: 'Versaillestraktaten' },
+            { id: 'c', text: 'Münchentraktaten' },
+            { id: 'd', text: 'Locarnotraktaten' },
+          ],
+          correctAnswer: 'b',
           explanation: 'Versaillestraktaten ble undertegnet 28. juni 1919 — nøyaktig fem år etter attentatet i Sarajevo — i Versailles-slottet utenfor Paris.',
           xp: 15,
         },

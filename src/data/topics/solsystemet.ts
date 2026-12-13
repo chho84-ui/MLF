@@ -310,9 +310,15 @@ export const solsystemetTopic: Topic = {
         },
         {
           id: 'ss5-2',
-          type: 'fill-in',
-          text: 'Hva heter galaksen vi bor i?\n\nSvar: ?',
-          acceptedAnswers: ['Melkeveien', 'melkeveien'],
+          type: 'multiple-choice',
+          text: 'Hva heter galaksen vi bor i?',
+          choices: [
+            { id: 'a', text: 'Andromeda' },
+            { id: 'b', text: 'Melkeveien' },
+            { id: 'c', text: 'Triangulum' },
+            { id: 'd', text: 'Magellansky' },
+          ],
+          correctAnswer: 'b',
           explanation: 'Melkeveien er en spiralgalakse med anslagsvis 200–400 milliarder stjerner. Solen vår er bare én av dem!',
           xp: 15,
         },
