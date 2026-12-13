@@ -17,4 +17,12 @@ export const subjects: Subject[] = [
     color: 'teal',
     topicIds: ['solsystemet'],
   },
+  {
+    id: 'samfunnsfag',
+    title: 'Samfunnsfag',
+    emoji: '🏛️',
+    description: 'Historie, geografi og samfunnskunnskap',
+    color: 'orange',
+    topicIds: ['verdenskrig1'],
+  },
 ];

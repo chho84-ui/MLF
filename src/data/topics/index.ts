@@ -5,6 +5,7 @@ import { statistikkTopic } from './statistikk';
 import { funksjonerTopic } from './funksjoner';
 import { potenserTopic } from './potenser';
 import { solsystemetTopic } from './solsystemet';
+import { verdenskrig1Topic } from './verdenskrig1';
 import type { Topic } from '../../types';
 
 export const topics: Topic[] = [
@@ -15,4 +16,5 @@ export const topics: Topic[] = [
   funksjonerTopic,
   potenserTopic,
   solsystemetTopic,
+  verdenskrig1Topic,
 ];
