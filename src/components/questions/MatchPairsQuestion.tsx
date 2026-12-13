@@ -6,19 +6,34 @@ interface Props {
   onAnswer: (correct: boolean) => void;
 }
 
+interface RightItem {
+  value: string;
+  pairIndex: number;
+}
+
 function shuffleArray<T>(arr: T[]): T[] {
   return [...arr].sort(() => Math.random() - 0.5);
 }
 
 export function MatchPairsQuestion({ pairs, onAnswer }: Props) {
   const [selectedLeft, setSelectedLeft] = useState<string | null>(null);
-  const [selectedRight, setSelectedRight] = useState<string | null>(null);
-  const [matched, setMatched] = useState<Set<string>>(new Set());
-  const [wrongFlash, setWrongFlash] = useState<string | null>(null);
+  const [selectedRightIdx, setSelectedRightIdx] = useState<number | null>(null);
+  const [matchedPairs, setMatchedPairs] = useState<Set<number>>(new Set());
+  const [wrongFlash, setWrongFlash] = useState<{ left: string; rightIdx: number } | null>(null);
   const [done, setDone] = useState(false);
 
   const leftItems = useMemo(() => pairs.map((p) => p.left), [pairs]);
-  const rightItems = useMemo(() => shuffleArray(pairs.map((p) => p.right)), [pairs]);
+
+  const rightItems = useMemo<RightItem[]>(
+    () => shuffleArray(pairs.map((p, i) => ({ value: p.right, pairIndex: i }))),
+    [pairs],
+  );
+
+  const leftToPairIndex = useMemo(() => {
+    const m: Record<string, number> = {};
+    pairs.forEach((p, i) => { m[p.left] = i; });
+    return m;
+  }, [pairs]);
 
   const correctMap = useMemo(() => {
     const m: Record<string, string> = {};
@@ -26,52 +41,50 @@ export function MatchPairsQuestion({ pairs, onAnswer }: Props) {
     return m;
   }, [pairs]);
 
-  const isMatched = (text: string) =>
-    [...matched].some((k) => k === text || correctMap[k] === text);
+  const isMatchedLeft = (item: string) => matchedPairs.has(leftToPairIndex[item]);
+  const isMatchedRight = (pairIndex: number) => matchedPairs.has(pairIndex);
 
   const handleLeft = (item: string) => {
-    if (isMatched(item) || done) return;
+    if (isMatchedLeft(item) || done) return;
     setSelectedLeft(item);
-    setSelectedRight(null);
+    setSelectedRightIdx(null);
   };
 
-  const handleRight = (item: string) => {
-    if (isMatched(item) || done) return;
-    if (!selectedLeft) { setSelectedRight(item); return; }
+  const handleRight = (rightItem: RightItem) => {
+    if (isMatchedRight(rightItem.pairIndex) || done) return;
+    if (!selectedLeft) { setSelectedRightIdx(rightItem.pairIndex); return; }
 
-    const correct = correctMap[selectedLeft] === item;
+    const correct = correctMap[selectedLeft] === rightItem.value;
     if (correct) {
-      const newMatched = new Set([...matched, selectedLeft]);
-      setMatched(newMatched);
+      const newMatched = new Set([...matchedPairs, rightItem.pairIndex]);
+      setMatchedPairs(newMatched);
       setSelectedLeft(null);
-      setSelectedRight(null);
+      setSelectedRightIdx(null);
       if (newMatched.size === pairs.length) {
         setDone(true);
         setTimeout(() => onAnswer(true), 800);
       }
     } else {
-      setWrongFlash(selectedLeft + '|' + item);
+      setWrongFlash({ left: selectedLeft, rightIdx: rightItem.pairIndex });
       setTimeout(() => {
         setWrongFlash(null);
         setSelectedLeft(null);
-        setSelectedRight(null);
+        setSelectedRightIdx(null);
       }, 600);
     }
   };
 
   const getLeftStyle = (item: string) => {
-    if (isMatched(item)) return 'bg-green-100 border-green-400 text-green-800 scale-95 opacity-80';
-    if (wrongFlash?.startsWith(item + '|')) return 'bg-red-100 border-red-400 text-red-800 animate-shake';
+    if (isMatchedLeft(item)) return 'bg-green-100 border-green-400 text-green-800 scale-95 opacity-80';
+    if (wrongFlash?.left === item) return 'bg-red-100 border-red-400 text-red-800 animate-shake';
     if (selectedLeft === item) return 'bg-indigo-100 border-indigo-500 text-indigo-800 scale-105 shadow-md';
     return 'bg-white border-gray-200 text-gray-700 hover:border-indigo-300 hover:bg-indigo-50';
   };
 
-  const getRightStyle = (item: string) => {
-    if (isMatched(item)) return 'bg-green-100 border-green-400 text-green-800 scale-95 opacity-80';
-    const leftKey = [...matched].find((k) => correctMap[k] === item);
-    if (leftKey) return 'bg-green-100 border-green-400 text-green-800';
-    if (wrongFlash?.endsWith('|' + item)) return 'bg-red-100 border-red-400 text-red-800 animate-shake';
-    if (selectedRight === item) return 'bg-indigo-100 border-indigo-500 text-indigo-800 scale-105 shadow-md';
+  const getRightStyle = (rightItem: RightItem) => {
+    if (isMatchedRight(rightItem.pairIndex)) return 'bg-green-100 border-green-400 text-green-800 scale-95 opacity-80';
+    if (wrongFlash?.rightIdx === rightItem.pairIndex) return 'bg-red-100 border-red-400 text-red-800 animate-shake';
+    if (selectedRightIdx === rightItem.pairIndex) return 'bg-indigo-100 border-indigo-500 text-indigo-800 scale-105 shadow-md';
     if (selectedLeft) return 'bg-white border-indigo-200 text-gray-700 hover:border-indigo-400 hover:bg-indigo-50 cursor-pointer';
     return 'bg-white border-gray-200 text-gray-500';
   };
@@ -91,44 +104,41 @@ export function MatchPairsQuestion({ pairs, onAnswer }: Props) {
       )}
 
       <div className="grid grid-cols-2 gap-3">
-        {/* Left column */}
         <div className="flex flex-col gap-2">
           {leftItems.map((item) => (
             <button
               key={item}
               onClick={() => handleLeft(item)}
-              disabled={isMatched(item) || done}
+              disabled={isMatchedLeft(item) || done}
               className={`border-2 rounded-2xl px-4 py-3 text-center font-bold text-sm transition-all duration-150 ${getLeftStyle(item)}`}
             >
-              {isMatched(item) && <span className="mr-1">✅</span>}
+              {isMatchedLeft(item) && <span className="mr-1">✅</span>}
               {item}
             </button>
           ))}
         </div>
 
-        {/* Right column */}
         <div className="flex flex-col gap-2">
-          {rightItems.map((item) => (
+          {rightItems.map((rightItem) => (
             <button
-              key={item}
-              onClick={() => handleRight(item)}
-              disabled={isMatched(item) || done}
-              className={`border-2 rounded-2xl px-4 py-3 text-center font-bold text-sm transition-all duration-150 ${getRightStyle(item)}`}
+              key={rightItem.pairIndex}
+              onClick={() => handleRight(rightItem)}
+              disabled={isMatchedRight(rightItem.pairIndex) || done}
+              className={`border-2 rounded-2xl px-4 py-3 text-center font-bold text-sm transition-all duration-150 ${getRightStyle(rightItem)}`}
             >
-              {isMatched(item) && <span className="mr-1">✅</span>}
-              {item}
+              {isMatchedRight(rightItem.pairIndex) && <span className="mr-1">✅</span>}
+              {rightItem.value}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Progress dots */}
       <div className="flex justify-center gap-2 mt-1">
         {pairs.map((_, i) => (
           <div
             key={i}
             className={`w-3 h-3 rounded-full transition-all duration-300 ${
-              i < matched.size ? 'bg-green-500 scale-110' : 'bg-gray-200'
+              matchedPairs.has(i) ? 'bg-green-500 scale-110' : 'bg-gray-200'
             }`}
           />
         ))}
